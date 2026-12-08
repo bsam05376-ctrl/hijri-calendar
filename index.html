@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0e6b5b" />
+  <title>التقويم الهجري والميلادي - أم القرى</title>
+  <style>
+    :root {
+      --primary: #0e6b5b;
+      --primary-light: #e6f4f1;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #1c2423;
+      --muted: #647472;
+      --border: #e1e8e6;
+      --gold: #d99b16;
+      --blue: #1e88e5;
+    }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 75px;
+    }
+    header {
+      background: var(--primary); color: #fff;
+      text-align: center; padding: 14px 12px;
+      position: sticky; top: 0; z-index: 10;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .container { max-width: 720px; margin: 12px auto; padding: 0 12px; }
+    .card {
+      background: var(--card); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .month-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--primary-light); padding: 10px; border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .month-bar button {
+      background: var(--primary); color: #fff; border: none;
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.9rem;
+    }
+    .month-bar button.today-btn {
+      background: #fff; color: var(--primary); border: 1px solid var(--primary);
+    }
+    .month-title { text-align: center; }
+    .month-title .h-title { font-weight: bold; color: var(--primary); font-size: 1.05rem; }
+    .month-title .g-title { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+    .weekdays, .days-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+    }
+    .weekdays div {
+      text-align: center; font-size: 0.78rem; font-weight: bold;
+      color: var(--muted); padding: 6px 0;
+    }
+    .day-cell {
+      background: #fafcfb; border: 1px solid var(--border);
+      border-radius: 10px; min-height: 54px; padding: 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; transition: 0.15s;
+    }
+    .day-cell.empty { background: transparent; border: none; cursor: default; }
+    .day-cell.selected { border: 2px solid var(--primary); background: var(--primary-light); }
+    .day-cell.today { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .day-cell .h-num { font-size: 1rem; font-weight: bold; }
+    .day-cell .g-num { font-size: 0.72rem; opacity: 0.78; }
+    .dots { display: flex; gap: 3px; margin-top: 2px; height: 6px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .dot.event { background: var(--gold); }
+    .dot.note { background: var(--blue); }
+    .day-cell.today .dot.event { background: #ffe082; }
+    .day-cell.today .dot.note { background: #ffffff; }
+
+    .badge {
+      display: inline-block; background: #fff8e1; color: #8d6100;
+      border: 1px solid #ffe082; padding: 4px 10px; border-radius: 20px;
+      font-size: 0.82rem; margin: 4px 4px 0 0;
+    }
+    .note-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+    }
+    .note-row:last-child { border-bottom: none; }
+    .del-btn {
+      background: #fdecea; color: #c62828; border: none;
+      padding: 5px 10px; border-radius: 6px; cursor: pointer;
+    }
+    .input-group { display: flex; gap: 8px; margin-top: 10px; }
+    input[type="text"], input[type="date"], select {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border); font-size: 0.95rem;
+    }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none;
+      padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: bold;
+    }
+    .result-box {
+      background: var(--primary-light); color: var(--primary);
+      padding: 12px; border-radius: 10px; text-align: center;
+      font-weight: bold; margin-top: 10px;
+    }
+    .adj-group { display: flex; gap: 6px; margin-top: 10px; }
+    .adj-btn {
+      flex: 1; padding: 10px; border: 1px solid var(--border);
+      background: #fff; border-radius: 8px; cursor: pointer; font-weight: bold;
+    }
+    .adj-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .nav-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 0; z-index: 20;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      font-size: 0.85rem; cursor: pointer; padding: 6px 12px; font-weight: bold;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .page { display: none; }
+    .page.active { display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>التقويم الهجري والميلادي (أم القرى)</h1>
+</header>
+
+<div class="container">
+  <!-- 1. صفحة التقويم -->
+  <div id="page-calendar" class="page active">
+    <div class="card">
+      <div class="month-bar">
+        <button onclick="changeMonth(-1)">السابق</button>
+        <div class="month-title">
+          <div class="h-title" id="header-hijri"></div>
+          <div class="g-title" id="header-greg"></div>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="today-btn" onclick="goToday()">اليوم</button>
+          <button onclick="changeMonth(1)">التالي</button>
+        </div>
+      </div>
+
+      <div class="weekdays">
+        <div>السبت</div><div>الأحد</div><div>الإثنين</div>
+        <div>الثلاثاء</div><div>الأربعاء</div><div>الخميس</div><div>الجمعة</div>
+      </div>
+      <div class="days-grid" id="days-grid"></div>
+    </div>
+
+    <div class="card" id="day-details-card">
+      <div id="selected-hijri-full" style="font-weight:bold; color:var(--primary); font-size:1.05rem;"></div>
+      <div id="selected-greg-full" style="color:var(--muted); margin-top:4px; font-size:0.9rem;"></div>
+      <div id="selected-events" style="margin-top:8px;"></div>
+
+      <div class="input-group">
+        <input type="text" id="note-input" placeholder="أضف ملاحظة أو تذكير لهذا اليوم..." />
+        <button class="btn-primary" onclick="addNote()">حفظ</button>
+      </div>
+      <div id="selected-notes" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- 2. صفحة محول التواريخ -->
+  <div id="page-converter" class="page">
+    <div class="card">
+      <h3 style="margin-top:0;">تحويل من ميلادي إلى هجري</h3>
+      <input type="date" id="conv-g-input" onchange="convertGtoH()" />
+      <div class="result-box" id="conv-g-result">اختر تاريخاً ميلادياً</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">تحويل من هجري إلى ميلادي</h3>
+      <div style="display:flex; gap:6px;">
+        <select id="conv-h-day" onchange="convertHtoG()"></select>
+        <select id="conv-h-month" onchange="convertHtoG()"></select>
+        <select id="conv-h-year" onchange="convertHtoG()"></select>
+      </div>
+      <div class="result-box" id="conv-h-result"></div>
+    </div>
+  </div>
+
+  <!-- 3. صفحة المناسبات والإعدادات -->
+  <div id="page-settings" class="page">
+    <div class="card">
+      <h3 style="margin-top:0;">تعديل رؤية الهلال</h3>
+      <div style="font-size:0.9rem; color:var(--muted);">قدّم أو أخّر التاريخ الهجري حسب رؤية الهلال في بلدك:</div>
+      <div class="adj-group" id="adj-buttons"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;" id="events-year-title">المناسبات الإسلامية</h3>
+      <div id="annual-events-list"></div>
+    </div>
+
+    <div class="card" id="all-notes-card" style="display:none;">
+      <h3 style="margin-top:0;">جميع ملاحظاتك المحفوظة</h3>
+      <div id="all-notes-list"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav-bar">
+  <button class="nav-btn active" onclick="switchTab('calendar', this)">📅 التقويم</button>
+  <button class="nav-btn" onclick="switchTab('converter', this)">🔄 محول التواريخ</button>
+  <button class="nav-btn" onclick="switchTab('settings', this)">⚙️ المناسبات والإعدادات</button>
+</nav>
+
+<script>
+  const hijriMonths = [
+    'محرم','صفر','ربيع الأول','ربيع الآخر',
+    'جمادى الأولى','جمادى الآخرة','رجب','شعبان',
+    'رمضان','شوال','ذو القعدة','ذو الحجة'
+  ];
+  const gregMonths = [
+    'يناير','فبراير','مارس','أبريل','مايو','يونيو',
+    'يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'
+  ];
+  const weekDayNames = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+  const ummFormatter = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn', {
+    year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC'
+  });
+
+  let adjustment = parseInt(localStorage.getItem('hijri_adj') || '0', 10);
+  let notes = JSON.parse(localStorage.getItem('hijri_notes') || '{}');
+
+  const now = new Date();
+  let todayObj = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  let viewMonth = { y: todayObj.y, m: todayObj.m };
+  let selectedDate = { ...todayObj };
+
+  function getRawUmm(utcDate) {
+    const parts = ummFormatter.formatToParts(utcDate);
+    const get = (t) => parseInt(parts.find(p => p.type === t).value, 10);
+    return { year: get('year'), month: get('month'), day: get('day') };
+  }
+
+  function toHijri(gy, gm, gd) {
+    const dt = new Date(Date.UTC(gy, gm - 1, gd + adjustment));
+    return getRawUmm(dt);
+  }
+
+  function toGregorian(hy, hm, hd) {
+    const target = hy * 10000 + hm * 100 + hd;
+    let low = Math.floor(Date.UTC(1937, 0, 1) / 86400000);
+    let high = Math.floor(Date.UTC(2078, 0, 1) / 86400000);
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      const h = getRawUmm(new Date(mid * 86400000));
+      const val = h.year * 10000 + h.month * 100 + h.day;
+      if (val === target) {
+        const g = new Date((mid - adjustment) * 86400000);
+        return {
+          y: g.getUTCFullYear(), m: g.getUTCMonth() + 1,
+          d: g.getUTCDate(), w: g.getUTCDay()
+        };
+      }
+      if (val < target) low = mid + 1; else high = mid - 1;
+    }
+    return null;
+  }
+
+  function getEvents(hm, hd) {
+    const list = [];
+    if (hm === 1 && hd === 1) list.push('رأس السنة الهجرية');
+    if (hm === 1 && hd === 9) list.push('يوم تاسوعاء');
+    if (hm === 1 && hd === 10) list.push('يوم عاشوراء');
+    if (hm === 3 && hd === 12) list.push('المولد النبوي الشريف');
+    if (hm === 7 && hd === 27) list.push('ذكرى الإسراء والمعراج');
+    if (hm === 8 && hd === 15) list.push('ليلة النصف من شعبان');
+    if (hm === 9 && hd === 1) list.push('غرة شهر رمضان المبارك');
+    if (hm === 9 && hd === 27) list.push('ليلة القدر (27 رمضان)');
+    if (hm === 10 && hd === 1) list.push('عيد الفطر المبارك');
+    if (hm === 12 && hd === 8) list.push('يوم التروية');
+    if (hm === 12 && hd === 9) list.push('وقفة عرفة');
+    if (hm === 12 && hd === 10) list.push('عيد الأضحى المبارك');
+    if (hm === 12 && hd >= 11 && hd <= 13) list.push('أيام التشريق');
+    if (hd === 13 || hd === 14 || hd === 15) list.push('من الأيام البيض');
+    return list;
+  }
+
+  function dateKey(y, m, d) {
+    return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+
+  function renderCalendar() {
+    const daysInMonth = new Date(Date.UTC(viewMonth.y, viewMonth.m, 0)).getUTCDate();
+    const firstDayUtc = new Date(Date.UTC(viewMonth.y, viewMonth.m - 1, 1)).getUTCDay();
+    const offset = (firstDayUtc + 1) % 7;
+
+    const hFirst = toHijri(viewMonth.y, viewMonth.m, 1);
+    const hLast = toHijri(viewMonth.y, viewMonth.m, daysInMonth);
+    document.getElementById('header-hijri').innerText =
+      hFirst.month === hLast.month
+        ? `${hijriMonths[hFirst.month - 1]} ${hFirst.year} هـ`
+        : `${hijriMonths[hFirst.month - 1]} - ${hijriMonths[hLast.month - 1]} ${hLast.year} هـ`;
+    document.getElementById('header-greg').innerText =
+      `${gregMonths[viewMonth.m - 1]} ${viewMonth.y} م`;
+
+    const grid = document.getElementById('days-grid');
+    grid.innerHTML = '';
+
+    for (let i = 0; i < offset; i++) {
+      grid.innerHTML += '<div class="day-cell empty"></div>';
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const h = toHijri(viewMonth.y, viewMonth.m, d);
+      const key = dateKey(viewMonth.y, viewMonth.m, d);
+      const isToday = viewMonth.y === todayObj.y && viewMonth.m === todayObj.m && d === todayObj.d;
+      const isSel = viewMonth.y === selectedDate.y && viewMonth.m === selectedDate.m && d === selectedDate.d;
+      const hasEv = getEvents(h.month, h.day).length > 0;
+      const hasNote = (notes[key] || []).length > 0;
+
+      const cell = document.createElement('div');
+      cell.className = `day-cell ${isToday ? 'today' : ''} ${isSel && !isToday ? 'selected' : ''}`;
+      cell.onclick = () => { selectedDate = { y: viewMonth.y, m: viewMonth.m, d }; renderCalendar(); };
+      cell.innerHTML = `
+        <div class="h-num">${h.day}</div>
+        <div class="g-num">${d}</div>
+        <div class="dots">
+          ${hasEv ? '<span class="dot event"></span>' : ''}
+          ${hasNote ? '<span class="dot note"></span>' : ''}
+        </div>`;
+      grid.appendChild(cell);
+    }
+    renderSelectedDetails();
+  }
+
+  function renderSelectedDetails() {
+    const dt = new Date(Date.UTC(selectedDate.y, selectedDate.m - 1, selectedDate.d));
+    const h = toHijri(selectedDate.y, selectedDate.m, selectedDate.d);
+    const wName = weekDayNames[dt.getUTCDay()];
+    document.getElementById('selected-hijri-full').innerText =
+      `${wName}، ${h.day} ${hijriMonths[h.month - 1]} ${h.year} هـ`;
+    document.getElementById('selected-greg-full').innerText =
+      `الموافق: ${selectedDate.d} ${gregMonths[selectedDate.m - 1]} ${selectedDate.y} م`;
+
+    const evs = getEvents(h.month, h.day);
+    document.getElementById('selected-events').innerHTML =
+      evs.map(e => `<span class="badge">⭐ ${e}</span>`).join('');
+
+    const key = dateKey(selectedDate.y, selectedDate.m, selectedDate.d);
+    const list = notes[key] || [];
+    document.getElementById('selected-notes').innerHTML = list.map((txt, idx) => `
+      <div class="note-row">
+        <span>📝 ${txt}</span>
+        <button class="del-btn" onclick="deleteNote('${key}', ${idx})">حذف</button>
+      </div>`).join('');
+  }
+
+  function changeMonth(delta) {
+    const dt = new Date(Date.UTC(viewMonth.y, viewMonth.m - 1 + delta, 1));
+    viewMonth = { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1 };
+    renderCalendar();
+  }
+
+  function goToday() {
+    viewMonth = { y: todayObj.y, m: todayObj.m };
+    selectedDate = { ...todayObj };
+    renderCalendar();
+  }
+
+  function addNote() {
+    const inp = document.getElementById('note-input');
+    const val = inp.value.trim();
+    if (!val) return;
+    const key = dateKey(selectedDate.y, selectedDate.m, selectedDate.d);
+    notes[key] = notes[key] || [];
+    notes[key].push(val);
+    localStorage.setItem('hijri_notes', JSON.stringify(notes));
+    inp.value = '';
+    renderCalendar();
+    renderSettings();
+  }
+
+  function deleteNote(key, idx) {
+    notes[key].splice(idx, 1);
+    if (notes[key].length === 0) delete notes[key];
+    localStorage.setItem('hijri_notes', JSON.stringify(notes));
+    renderCalendar();
+    renderSettings();
+  }
+
+  // محول التواريخ
+  function initConverter() {
+    document.getElementById('conv-g-input').value = dateKey(todayObj.y, todayObj.m, todayObj.d);
+    convertGtoH();
+
+    const hNow = toHijri(todayObj.y, todayObj.m, todayObj.d);
+    const dSel = document.getElementById('conv-h-day');
+    const mSel = document.getElementById('conv-h-month');
+    const ySel = document.getElementById('conv-h-year');
+    for (let i = 1; i <= 30; i++) dSel.innerHTML += `<option value="${i}">${i}</option>`;
+    hijriMonths.forEach((name, idx) => mSel.innerHTML += `<option value="${idx + 1}">${name}</option>`);
+    for (let y = 1360; y <= 1495; y++) ySel.innerHTML += `<option value="${y}">${y}</option>`;
+    dSel.value = hNow.day; mSel.value = hNow.month; ySel.value = hNow.year;
+    convertHtoG();
+  }
+
+  function convertGtoH() {
+    const val = document.getElementById('conv-g-input').value;
+    if (!val) return;
+    const [y, m, d] = val.split('-').map(Number);
+    const h = toHijri(y, m, d);
+    const w = weekDayNames[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    document.getElementById('conv-g-result').innerText =
+      `${w}، ${h.day} ${hijriMonths[h.month - 1]} ${h.year} هـ`;
+  }
+
+  function convertHtoG() {
+    const d = parseInt(document.getElementById('conv-h-day').value, 10);
+    const m = parseInt(document.getElementById('conv-h-month').value, 10);
+    const y = parseInt(document.getElementById('conv-h-year').value, 10);
+    const g = toGregorian(y, m, d);
+    document.getElementById('conv-h-result').innerText = g
+      ? `${weekDayNames[g.w]}، ${g.d} ${gregMonths[g.m - 1]} ${g.y} م`
+      : 'هذا الشهر الهجري 29 يوماً فقط';
+  }
+
+  // الإعدادات والمناسبات
+  function renderSettings() {
+    const adjContainer = document.getElementById('adj-buttons');
+    adjContainer.innerHTML = [-2, -1, 0, 1, 2].map(v => `
+      <button class="adj-btn ${adjustment === v ? 'active' : ''}" onclick="setAdj(${v})">
+        ${v > 0 ? '+' + v : v}
+      </button>`).join('');
+
+    const hNow = toHijri(todayObj.y, todayObj.m, todayObj.d);
+    document.getElementById('events-year-title').innerText = `المناسبات الإسلامية لعام ${hNow.year} هـ`;
+    const annual = [
+      ['رأس السنة الهجرية', 1, 1], ['يوم عاشوراء', 1, 10],
+      ['المولد النبوي الشريف', 3, 12], ['غرة رمضان', 9, 1],
+      ['عيد الفطر المبارك', 10, 1], ['يوم عرفة', 12, 9], ['عيد الأضحى المبارك', 12, 10]
+    ];
+    document.getElementById('annual-events-list').innerHTML = annual.map(([title, hm, hd]) => {
+      const g = toGregorian(hNow.year, hm, hd);
+      return `<div class="note-row">
+        <div><strong>${title}</strong><br><small style="color:var(--muted)">${hd} ${hijriMonths[hm - 1]}</small></div>
+        <div style="font-size:0.88rem; color:var(--primary);">${g ? `${g.d} ${gregMonths[g.m - 1]} ${g.y}` : ''}</div>
+      </div>`;
+    }).join('');
+
+    const allKeys = Object.keys(notes);
+    const allCard = document.getElementById('all-notes-card');
+    if (allKeys.length === 0) {
+      allCard.style.display = 'none';
+    } else {
+      allCard.style.display = 'block';
+      document.getElementById('all-notes-list').innerHTML = allKeys.flatMap(k =>
+        notes[k].map((txt, idx) => `
+          <div class="note-row">
+            <div><strong>${txt}</strong><br><small style="color:var(--muted)">${k}</small></div>
+            <button class="del-btn" onclick="deleteNote('${k}', ${idx})">حذف</button>
+          </div>`)
+      ).join('');
+    }
+  }
+
+  function setAdj(v) {
+    adjustment = v;
+    localStorage.setItem('hijri_adj', String(v));
+    renderCalendar();
+    convertGtoH();
+    convertHtoG();
+    renderSettings();
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  renderCalendar();
+  initConverter();
+  renderSettings();
+</script>
+</body>
+  </html>
